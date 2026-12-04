@@ -6,7 +6,7 @@ import { SearchPage } from './pages/SearchPage';
 import { CrmPage } from './pages/CrmPage';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
-import { PlanoPage } from './pages/PlanoPage';
+import { PlanPage } from './pages/PlanPage';
 
 export function App() {
   return (
@@ -19,7 +19,7 @@ export function App() {
             <Route element={<ProtectedRoute />}>
               <Route path="/buscar" element={<SearchPage />} />
               <Route path="/crm" element={<CrmPage />} />
-              <Route path="/plano" element={<PlanoPage />} />
+              <Route path="/plano" element={<PlanPage />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
