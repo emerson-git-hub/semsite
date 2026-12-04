@@ -2,7 +2,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { AuthProvider } from './contexts/AuthContext';
-import { BuscarPage } from './pages/BuscarPage';
+import { SearchPage } from './pages/SearchPage';
 import { CrmPage } from './pages/CrmPage';
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
@@ -17,7 +17,7 @@ export function App() {
             <Route path="/" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route element={<ProtectedRoute />}>
-              <Route path="/buscar" element={<BuscarPage />} />
+              <Route path="/buscar" element={<SearchPage />} />
               <Route path="/crm" element={<CrmPage />} />
               <Route path="/plano" element={<PlanoPage />} />
             </Route>
