@@ -71,6 +71,35 @@ const SERPER_PLACES_URL = 'https://google.serper.dev/places';
 const CACHE_TTL_MS = 21 * 24 * 60 * 60 * 1000;
 const MAX_LEADS_PER_SEARCH = 20;
 
+const EXTERNAL_NON_OWNED_DOMAINS = [
+  // Redes sociais
+  'instagram.com',
+  'facebook.com',
+  'fb.com',
+  'tiktok.com',
+  'youtube.com',
+  'youtu.be',
+  // Agregadores e encurtadores
+  'linktr.ee',
+  'linktree.com',
+  'bio.site',
+  'beacons.ai',
+  'bit.ly',
+  'tinyurl.com',
+  'canva.site',
+  'sites.google.com',
+  // WhatsApp
+  'wa.me',
+  'whatsapp.com',
+  // Cardápios e delivery terceirizados
+  'ifood.com.br',
+  'anota.ai',
+  'goomer.app',
+  'cardapioweb.com',
+  'menudino.com',
+  'ola.click',
+] as const;
+
 const VALID_BR_STATES = new Set<string>([
   'AC',
   'AL',
@@ -232,8 +261,67 @@ function buildGoogleMapsUrl(
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
 
+interface WebsiteEvaluation {
+  websiteUrl: string | null;
+  hasWebsite: boolean;
+  isExternalLinkOnly: boolean;
+}
+
+function extractNormalizedHostname(rawUrl: string): string | null {
+  const candidate = /^https?:\/\//i.test(rawUrl)
+    ? rawUrl
+    : /^[a-z][a-z0-9+.-]*:/i.test(rawUrl)
+      ? ''
+      : `https://${rawUrl}`;
+
+  if (!candidate) {
+    return null;
+  }
+
+  try {
+    return new URL(candidate).hostname.toLowerCase().replace(/\.$/, '');
+  } catch {
+    return null;
+  }
+}
+
+function isNonOwnedWebsiteDomain(hostname: string): boolean {
+  return EXTERNAL_NON_OWNED_DOMAINS.some(
+    (domain) => hostname === domain || hostname.endsWith(`.${domain}`),
+  );
+}
+
+function evaluateWebsite(rawWebsite: unknown): WebsiteEvaluation {
+  const websiteUrl = readTrimmedString(rawWebsite);
+
+  if (!websiteUrl) {
+    return {
+      websiteUrl: null,
+      hasWebsite: false,
+      isExternalLinkOnly: false,
+    };
+  }
+
+  const hostname = extractNormalizedHostname(websiteUrl);
+
+  if (hostname && isNonOwnedWebsiteDomain(hostname)) {
+    return {
+      websiteUrl,
+      hasWebsite: false,
+      isExternalLinkOnly: true,
+    };
+  }
+
+  return {
+    websiteUrl,
+    hasWebsite: true,
+    isExternalLinkOnly: false,
+  };
+}
+
 function calculateOpportunityScore(params: {
   hasWebsite: boolean;
+  isExternalLinkOnly: boolean;
   phoneRaw: string | null;
   rating: number | null;
   reviewsCount: number;
@@ -244,7 +332,11 @@ function calculateOpportunityScore(params: {
 
   if (!params.hasWebsite) {
     score += 40;
-    reasons.push('Sem site próprio');
+    reasons.push(
+      params.isExternalLinkOnly
+        ? 'Usa apenas rede social / link externo'
+        : 'Sem site próprio',
+    );
   }
 
   if (Boolean(params.phoneRaw)) {
@@ -605,8 +697,9 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     }
     seenPlaceIds.add(externalPlaceId);
 
-    const websiteUrl = readTrimmedString(place.website);
-    const hasWebsite = Boolean(websiteUrl);
+    const { websiteUrl, hasWebsite, isExternalLinkOnly } = evaluateWebsite(
+      place.website,
+    );
 
     if (onlyWithoutWebsite && hasWebsite) {
       continue;
@@ -630,6 +723,7 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
     const { score, reasons } = calculateOpportunityScore({
       hasWebsite,
+      isExternalLinkOnly,
       phoneRaw,
       rating,
       reviewsCount,

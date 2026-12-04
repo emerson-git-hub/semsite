@@ -50,6 +50,8 @@ interface SearchErrorState {
   isUnauthorized?: boolean;
 }
 
+const MAX_SEARCH_PAGE = 10;
+
 const NICHE_SUGGESTIONS = [
   'Clínica odontológica',
   'Pizzaria',
@@ -232,37 +234,38 @@ export function SearchPage() {
   const [onlyWithoutWebsite, setOnlyWithoutWebsite] = useState(true);
 
   const [isSearching, setIsSearching] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [loadMoreNotice, setLoadMoreNotice] = useState<string | null>(null);
   const [errorState, setErrorState] = useState<SearchErrorState | null>(null);
   const [searchResult, setSearchResult] = useState<SearchApiResponse | null>(null);
   const [lastSearch, setLastSearch] = useState<ExecutedSearchMeta | null>(null);
 
+  const isBusy = isSearching || isLoadingMore;
   const hasNoCredits = credits === 0;
-  const isSubmitDisabled = isSearching || hasNoCredits;
+  const isSubmitDisabled = isBusy || hasNoCredits;
+  const effectiveCredits = credits ?? searchResult?.newBalance ?? 0;
+  const hasPaginatableResults = Boolean(
+    searchResult &&
+      lastSearch &&
+      (searchResult.leads.length > 0 || searchResult.skippedAlreadyOwned > 0),
+  );
+  const canLoadMore =
+    !isSearching && hasPaginatableResults && effectiveCredits > 0 && currentPage < MAX_SEARCH_PAGE;
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
+  const executeSearch = async (
+    params: ExecutedSearchMeta,
+    targetPage: number,
+    mode: 'replace' | 'append',
+  ) => {
     setErrorState(null);
+    setLoadMoreNotice(null);
 
-    if (hasNoCredits) {
-      setErrorState({
-        message: 'Seus créditos acabaram. Faça upgrade para o Plano Pro para continuar buscando leads.',
-        isOutOfCredits: true,
-      });
-      return;
+    if (mode === 'replace') {
+      setIsSearching(true);
+    } else {
+      setIsLoadingMore(true);
     }
-
-    const trimmedNiche = niche.trim();
-    const trimmedCity = city.trim();
-    const selectedState = stateUf.trim().toUpperCase();
-
-    if (!trimmedNiche || !trimmedCity || !selectedState) {
-      setErrorState({
-        message: 'Preencha o nicho, a cidade e selecione a UF antes de realizar a busca.',
-      });
-      return;
-    }
-
-    setIsSearching(true);
 
     try {
       const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
@@ -283,11 +286,11 @@ export function SearchPage() {
           Authorization: `Bearer ${accessToken}`,
         },
         body: JSON.stringify({
-          niche: trimmedNiche,
-          city: trimmedCity,
-          state: selectedState,
-          onlyWithoutWebsite,
-          page: 1,
+          niche: params.niche,
+          city: params.city,
+          state: params.state,
+          onlyWithoutWebsite: params.onlyWithoutWebsite,
+          page: targetPage,
         }),
       });
 
@@ -340,13 +343,43 @@ export function SearchPage() {
       }
 
       const result = payload as SearchApiResponse;
-      setSearchResult(result);
-      setLastSearch({
-        niche: trimmedNiche,
-        city: trimmedCity,
-        state: selectedState,
-        onlyWithoutWebsite,
-      });
+
+      if (mode === 'replace') {
+        setSearchResult(result);
+        setLastSearch(params);
+        setCurrentPage(targetPage);
+      } else {
+        setSearchResult((prev) => {
+          if (!prev) {
+            return result;
+          }
+
+          const existingKeys = new Set(
+            prev.leads.map((item) => item.id ?? item.external_place_id),
+          );
+          const uniqueIncoming = result.leads.filter(
+            (item) => !existingKeys.has(item.id ?? item.external_place_id),
+          );
+
+          return {
+            searchId: result.searchId ?? prev.searchId,
+            leads: [...prev.leads, ...uniqueIncoming],
+            creditsSpent: prev.creditsSpent + result.creditsSpent,
+            newBalance: result.newBalance,
+            fromCache: result.fromCache,
+            skippedAlreadyOwned: prev.skippedAlreadyOwned + result.skippedAlreadyOwned,
+          };
+        });
+        setCurrentPage(targetPage);
+
+        if (result.leads.length === 0) {
+          setLoadMoreNotice(
+            result.skippedAlreadyOwned > 0
+              ? `Todos os estabelecimentos encontrados na página ${targetPage} já estavam no seu CRM — nenhum crédito foi consumido.`
+              : `Nenhum negócio novo encontrado na página ${targetPage} — nenhum crédito foi consumido.`,
+          );
+        }
+      }
 
       await refreshCredits();
     } catch {
@@ -355,8 +388,59 @@ export function SearchPage() {
           'Erro de conexão ao consultar o motor de busca. Verifique sua internet e tente novamente.',
       });
     } finally {
-      setIsSearching(false);
+      if (mode === 'replace') {
+        setIsSearching(false);
+      } else {
+        setIsLoadingMore(false);
+      }
     }
+  };
+
+  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setErrorState(null);
+    setLoadMoreNotice(null);
+
+    if (hasNoCredits) {
+      setErrorState({
+        message: 'Seus créditos acabaram. Faça upgrade para o Plano Pro para continuar buscando leads.',
+        isOutOfCredits: true,
+      });
+      return;
+    }
+
+    const trimmedNiche = niche.trim();
+    const trimmedCity = city.trim();
+    const selectedState = stateUf.trim().toUpperCase();
+
+    if (!trimmedNiche || !trimmedCity || !selectedState) {
+      setErrorState({
+        message: 'Preencha o nicho, a cidade e selecione a UF antes de realizar a busca.',
+      });
+      return;
+    }
+
+    setCurrentPage(1);
+
+    await executeSearch(
+      {
+        niche: trimmedNiche,
+        city: trimmedCity,
+        state: selectedState,
+        onlyWithoutWebsite,
+      },
+      1,
+      'replace',
+    );
+  };
+
+  const handleLoadMore = async () => {
+    if (!lastSearch || isBusy || effectiveCredits <= 0 || currentPage >= MAX_SEARCH_PAGE) {
+      return;
+    }
+
+    const nextPage = currentPage + 1;
+    await executeSearch(lastSearch, nextPage, 'append');
   };
 
   return (
@@ -407,7 +491,7 @@ export function SearchPage() {
                 value={niche}
                 onChange={(event) => setNiche(event.target.value)}
                 placeholder="Ex.: Clínica odontológica"
-                disabled={isSearching}
+                disabled={isBusy}
                 required
                 className="mt-1.5 w-full rounded-lg border border-app-border bg-app-bg px-3.5 py-2.5 text-sm text-app-text placeholder:text-app-muted/70 focus:border-app-accent focus:bg-app-surface focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
               />
@@ -424,7 +508,7 @@ export function SearchPage() {
                 value={city}
                 onChange={(event) => setCity(event.target.value)}
                 placeholder="Ex.: Curitiba"
-                disabled={isSearching}
+                disabled={isBusy}
                 required
                 className="mt-1.5 w-full rounded-lg border border-app-border bg-app-bg px-3.5 py-2.5 text-sm text-app-text placeholder:text-app-muted/70 focus:border-app-accent focus:bg-app-surface focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
               />
@@ -439,7 +523,7 @@ export function SearchPage() {
                 name="state"
                 value={stateUf}
                 onChange={(event) => setStateUf(event.target.value)}
-                disabled={isSearching}
+                disabled={isBusy}
                 required
                 className="mt-1.5 w-full rounded-lg border border-app-border bg-app-bg px-3 py-2.5 text-sm text-app-text focus:border-app-accent focus:bg-app-surface focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
               >
@@ -461,7 +545,7 @@ export function SearchPage() {
                 <button
                   key={suggestion}
                   type="button"
-                  disabled={isSearching}
+                  disabled={isBusy}
                   onClick={() => setNiche(suggestion)}
                   className={`cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
                     isSelected
@@ -481,7 +565,7 @@ export function SearchPage() {
                 type="checkbox"
                 checked={onlyWithoutWebsite}
                 onChange={(event) => setOnlyWithoutWebsite(event.target.checked)}
-                disabled={isSearching}
+                disabled={isBusy}
                 className="h-4 w-4 rounded border-app-border accent-app-accent"
               />
               <span className="text-sm font-medium text-app-text">Apenas negócios sem site</span>
@@ -579,16 +663,45 @@ export function SearchPage() {
               : 'Tente variar o termo do nicho, buscar em uma cidade vizinha ou ajustar o filtro de negócios sem site.'}
           </p>
 
-          {searchResult.skippedAlreadyOwned > 0 && (
-            <div className="pt-1">
+          {loadMoreNotice && (
+            <p className="mx-auto max-w-xl text-xs font-medium text-app-muted">{loadMoreNotice}</p>
+          )}
+
+          <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+            {searchResult.skippedAlreadyOwned > 0 && (
               <Link
                 to="/crm"
                 className="inline-flex items-center rounded-lg border border-app-border bg-app-bg px-4 py-2 text-xs font-semibold text-app-text transition-colors hover:bg-app-surface"
               >
                 Ver leads no CRM
               </Link>
-            </div>
-          )}
+            )}
+
+            {canLoadMore && (
+              <button
+                type="button"
+                disabled={isLoadingMore}
+                onClick={() => void handleLoadMore()}
+                className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
+                  isLoadingMore
+                    ? 'cursor-not-allowed border border-app-border bg-app-bg text-app-muted'
+                    : 'cursor-pointer border border-app-border bg-app-surface text-app-text hover:bg-app-bg'
+                }`}
+              >
+                {isLoadingMore && (
+                  <span
+                    className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-app-border border-t-app-accent"
+                    aria-hidden="true"
+                  />
+                )}
+                <span>
+                  {isLoadingMore
+                    ? `Buscando página ${currentPage + 1}...`
+                    : `Buscar mais resultados (Página ${currentPage + 1})`}
+                </span>
+              </button>
+            )}
+          </div>
         </section>
       )}
 
@@ -605,6 +718,11 @@ export function SearchPage() {
                 {searchResult.fromCache && (
                   <span className="inline-flex items-center rounded-full border border-app-border bg-app-bg px-2.5 py-0.5 text-xs font-medium text-app-muted">
                     Resultado em cache
+                  </span>
+                )}
+                {currentPage > 1 && (
+                  <span className="inline-flex items-center rounded-full border border-app-border bg-app-bg px-2.5 py-0.5 text-xs font-medium text-app-muted">
+                    Páginas 1–{currentPage}
                   </span>
                 )}
               </div>
@@ -648,10 +766,9 @@ export function SearchPage() {
 
           <div className="grid gap-4 lg:grid-cols-2">
             {searchResult.leads.map((lead) => {
-              const safeWebsiteUrl =
-                lead.has_website && lead.website_url
-                  ? normalizeExternalUrl(lead.website_url)
-                  : null;
+              const safeWebsiteUrl = lead.website_url
+                ? normalizeExternalUrl(lead.website_url)
+                : null;
               const safeMapsUrl = normalizeExternalUrl(lead.google_maps_url);
               const whatsappUrl = getManualWhatsAppUrl(lead.whatsapp_number);
               const addressText =
@@ -690,9 +807,22 @@ export function SearchPage() {
 
                     <div className="flex flex-wrap items-center gap-2">
                       {!lead.has_website ? (
-                        <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
-                          Sem site
-                        </span>
+                        <>
+                          <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+                            Sem site próprio
+                          </span>
+                          {safeWebsiteUrl && (
+                            <a
+                              href={safeWebsiteUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex max-w-full items-center gap-1 rounded-full border border-app-border bg-app-bg px-2.5 py-0.5 text-xs font-medium text-app-muted transition-colors hover:border-app-text/40 hover:text-app-text"
+                            >
+                              <span className="truncate">Ver perfil/link externo</span>
+                              <ExternalLinkIcon />
+                            </a>
+                          )}
+                        </>
                       ) : safeWebsiteUrl ? (
                         <a
                           href={safeWebsiteUrl}
@@ -796,6 +926,43 @@ export function SearchPage() {
               );
             })}
           </div>
+
+          {loadMoreNotice && (
+            <div
+              className="rounded-xl border border-app-border bg-app-surface px-4 py-3 text-center text-xs font-medium text-app-muted"
+              role="status"
+              aria-live="polite"
+            >
+              {loadMoreNotice}
+            </div>
+          )}
+
+          {canLoadMore && (
+            <div className="flex justify-center pt-2">
+              <button
+                type="button"
+                disabled={isLoadingMore}
+                onClick={() => void handleLoadMore()}
+                className={`inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold transition-colors ${
+                  isLoadingMore
+                    ? 'cursor-not-allowed border border-app-border bg-app-bg text-app-muted'
+                    : 'cursor-pointer border border-app-border bg-app-surface text-app-text shadow-xs hover:bg-app-bg'
+                }`}
+              >
+                {isLoadingMore && (
+                  <span
+                    className="h-4 w-4 animate-spin rounded-full border-2 border-app-border border-t-app-accent"
+                    aria-hidden="true"
+                  />
+                )}
+                <span>
+                  {isLoadingMore
+                    ? `Buscando página ${currentPage + 1}...`
+                    : `Buscar mais resultados (Página ${currentPage + 1})`}
+                </span>
+              </button>
+            </div>
+          )}
         </section>
       )}
 
