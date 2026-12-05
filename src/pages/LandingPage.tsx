@@ -7,12 +7,6 @@ interface StepItem {
   description: string;
 }
 
-interface DifferentialItem {
-  id: 'social' | 'score' | 'crm' | 'manual';
-  title: string;
-  description: string;
-}
-
 interface FaqItem {
   question: string;
   answer: string;
@@ -20,65 +14,38 @@ interface FaqItem {
 
 const HOW_IT_WORKS_STEPS: readonly StepItem[] = [
   {
-    number: '01',
+    number: '1',
     title: 'Busque por nicho e cidade',
     description:
-      'Escolha o segmento (clínica odontológica, barbearia, pizzaria, oficina e outros), a cidade e o estado no Brasil para localizar empresas sem site próprio.',
+      'Escolha o segmento e a cidade no Brasil para encontrar empresas locais que ainda não possuem site próprio.',
   },
   {
-    number: '02',
-    title: 'Veja o Score de Oportunidade e salve automaticamente no CRM',
+    number: '2',
+    title: 'Veja o Score e salve no CRM',
     description:
-      'Cada lead novo já chega avaliado de 0 a 100 com motivos objetivos de prioridade e é salvo automaticamente no seu funil, sem cobrança por duplicados.',
+      'Cada lead novo chega avaliado de 0 a 100 e entra automaticamente no seu funil, sem cobrança por duplicados.',
   },
   {
-    number: '03',
-    title: 'Organize o funil e faça a abordagem 100% manual no WhatsApp',
+    number: '3',
+    title: 'Aborde manualmente no WhatsApp',
     description:
-      'Acompanhe o estágio de cada negociação, agende follow-ups e abra o WhatsApp para iniciar sua conversa de forma 100% manual, sem robôs ou spam.',
-  },
-];
-
-const DIFFERENTIALS: readonly DifferentialItem[] = [
-  {
-    id: 'social',
-    title: 'Detecção de redes sociais e Linktree como sem site próprio',
-    description:
-      'Identifica negócios que usam apenas Instagram, Facebook, Linktree ou cardápios de terceiros como empresas sem site próprio — revelando oportunidades reais.',
-  },
-  {
-    id: 'score',
-    title: 'Score de Oportunidade (0–100)',
-    description:
-      'Pontuação automática com motivos claros (presença digital, nota média, volume de avaliações e telefone) para você priorizar os leads com maior chance de fechar.',
-  },
-  {
-    id: 'crm',
-    title: 'CRM Kanban + exportação CSV',
-    description:
-      'Funil visual para mover oportunidades por etapa, controlar datas de follow-up, valor estimado e histórico de interações — com exportação CSV quando precisar.',
-  },
-  {
-    id: 'manual',
-    title: 'Política anti-spam (100% manual)',
-    description:
-      'Zero disparos automáticos de WhatsApp, sem robôs ou APIs não oficiais. Você controla cada mensagem manualmente para proteger seu número e construir confiança.',
+      'Acompanhe follow-ups no Kanban e abra conversas 100% manuais, protegendo seu número e sem robôs ou spam.',
   },
 ];
 
 const FREE_PLAN_ITEMS = [
-  '5 créditos de teste ao criar a conta',
-  'Busca local com detecção de Instagram e Linktree',
-  'Score de Oportunidade (0–100) com motivos claros',
-  'CRM Kanban simplificado + exportação CSV',
-  'Abordagem 100% manual (zero disparos automáticos)',
+  '5 créditos grátis ao criar a conta',
+  'Busca com detecção de Instagram e Linktree',
+  'Score de Oportunidade (0 a 100) com motivos',
+  'CRM Kanban simplificado e exportação CSV',
+  'Abordagem 100% manual no WhatsApp',
 ] as const;
 
 const PRO_PLAN_ITEMS = [
-  '500 créditos/mês com renovação mensal automática',
-  'Deduplicação automática (zero cobrança por lead repetido)',
-  'Busca paginada com detecção de redes sociais e Linktree',
-  'CRM Kanban completo com follow-up, valor estimado e CSV',
+  '500 créditos por mês com renovação automática',
+  'Deduplicação automática (zero cobrança repetida)',
+  'Busca paginada com detecção de redes sociais',
+  'CRM Kanban completo com follow-up e CSV',
   'Assinatura via Cakto com cancelamento sem multa',
 ] as const;
 
@@ -91,24 +58,32 @@ const FAQ_ITEMS: readonly FaqItem[] = [
   {
     question: 'O SemSite envia mensagens automáticas no WhatsApp?',
     answer:
-      'Não. Todo contato é 100% manual — o SemSite nunca realiza disparos automáticos, envio em massa, automação ou spam no WhatsApp.',
+      'Não. Todo contato é 100% manual. O SemSite nunca realiza disparos automáticos, envio em massa, automação ou spam no WhatsApp.',
   },
   {
     question: 'Cobram por lead repetido que já tenho no CRM?',
     answer:
-      'Não. Nossa deduplicação automática identifica negócios que já estão salvos no seu CRM e impede qualquer cobrança duplicada de créditos.',
+      'Não. A deduplicação automática identifica negócios que já estão salvos no seu CRM e impede qualquer cobrança duplicada de créditos.',
   },
   {
     question: 'Como funciona o cancelamento do plano Pro?',
     answer:
-      'Você pode cancelar quando quiser diretamente pela Cakto, sem multa ou fidelidade, e sem perder nenhum dos leads, anotações ou histórico já salvos no seu CRM.',
+      'Você pode cancelar quando quiser diretamente pela Cakto, sem multa ou fidelidade, mantendo todos os leads, anotações e histórico já salvos no seu CRM.',
   },
 ];
 
-function CheckIcon() {
+const PREVIEW_SCORE_FACTORS = [
+  '+40 Sem site próprio',
+  '+20 Telefone',
+  '+15 Nota 4,9',
+  '+15 168 avaliações',
+  '+10 Endereço completo',
+] as const;
+
+function CheckIcon({ accent = false }: { accent?: boolean }) {
   return (
     <svg
-      className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600"
+      className={`mt-1 h-4 w-4 shrink-0 ${accent ? 'text-app-accent' : 'text-emerald-600'}`}
       viewBox="0 0 20 20"
       fill="currentColor"
       aria-hidden="true"
@@ -139,77 +114,53 @@ function ArrowRightIcon() {
   );
 }
 
-function DifferentialIcon({ id }: { id: DifferentialItem['id'] }) {
-  switch (id) {
-    case 'social':
-      return (
-        <svg
-          className="h-5 w-5 text-app-accent"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <circle cx="12" cy="12" r="9" />
-          <path d="M3.6 9h16.8" />
-          <path d="M3.6 15h16.8" />
-          <path d="M11.5 3a17 17 0 0 0 0 18" />
-          <path d="M12.5 3a17 17 0 0 1 0 18" />
-        </svg>
-      );
-    case 'score':
-      return (
-        <svg
-          className="h-5 w-5 text-app-accent"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M3 3v18h18" />
-          <path d="m7 14 4-4 3 3 5-6" />
-        </svg>
-      );
-    case 'crm':
-      return (
-        <svg
-          className="h-5 w-5 text-app-accent"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <rect x="3" y="4" width="5" height="16" rx="1.5" />
-          <rect x="10" y="4" width="5" height="11" rx="1.5" />
-          <rect x="17" y="4" width="4" height="14" rx="1.5" />
-        </svg>
-      );
-    case 'manual':
-      return (
-        <svg
-          className="h-5 w-5 text-emerald-700"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="M12 3 4 7v6c0 5 3.4 7.7 8 9 4.6-1.3 8-4 8-9V7l-8-4Z" />
-          <path d="m9 12 2 2 4-4" />
-        </svg>
-      );
-  }
+function ChevronDownIcon() {
+  return (
+    <svg
+      className="faq-chevron h-5 w-5 shrink-0 text-app-muted transition-transform duration-200 ease-out"
+      viewBox="0 0 20 20"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <path
+        fillRule="evenodd"
+        d="M5.22 8.22a.75.75 0 0 1 1.06 0L10 11.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 9.28a.75.75 0 0 1 0-1.06Z"
+        clipRule="evenodd"
+      />
+    </svg>
+  );
+}
+
+function ExternalLinkIcon() {
+  return (
+    <svg
+      className="h-3.5 w-3.5 shrink-0"
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12.5 3.5h4v4" />
+      <path d="M8.5 11.5 16.5 3.5" />
+      <path d="M15 11v4a1.5 1.5 0 0 1-1.5 1.5h-8A1.5 1.5 0 0 1 4 15V7a1.5 1.5 0 0 1 1.5-1.5H9" />
+    </svg>
+  );
+}
+
+function StarIcon() {
+  return (
+    <svg
+      className="h-3.5 w-3.5 shrink-0 text-amber-500"
+      viewBox="0 0 20 20"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.286 3.957a1 1 0 0 0 .95.69h4.162c.969 0 1.371 1.24.588 1.81l-3.367 2.447a1 1 0 0 0-.364 1.118l1.286 3.957c.3.921-.755 1.688-1.538 1.118l-3.367-2.447a1 1 0 0 0-1.176 0l-3.367 2.447c-.783.57-1.838-.197-1.538-1.118l1.286-3.957a1 1 0 0 0-.364-1.118L2.063 9.384c-.783-.57-.38-1.81.588-1.81h4.162a1 1 0 0 0 .95-.69l1.286-3.957Z" />
+    </svg>
+  );
 }
 
 export function LandingPage() {
@@ -223,29 +174,33 @@ export function LandingPage() {
       : '');
 
   return (
-    <div className="space-y-16 py-2 sm:space-y-20">
-      {/* Discrete Quick-Access Bar for Authenticated Users */}
+    <div className="space-y-20 pb-8 sm:space-y-28">
+      {/* Barra compacta e integrada para usuários já autenticados */}
       {isAuthenticated && (
         <section
           aria-label="Acesso rápido ao painel"
-          className="flex flex-col justify-between gap-3 rounded-xl border border-app-border bg-app-surface px-5 py-3.5 shadow-xs sm:flex-row sm:items-center"
+          className="flex flex-col justify-between gap-3 rounded-xl border border-app-border bg-app-surface px-4 py-3 sm:flex-row sm:items-center sm:px-5"
         >
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
             <span className="inline-flex h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
             <span className="font-medium text-app-text">
-              Sessão ativa{firstName ? `, ${firstName}` : ''}. Continue sua prospecção no painel.
+              Sessão ativa{firstName ? `, ${firstName}` : ''}
             </span>
             {credits !== null && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-900">
-                <span aria-hidden="true">⚡</span>
-                <span>{credits === 1 ? '1 crédito' : `${credits} créditos`}</span>
-              </span>
+              <>
+                <span className="text-app-border" aria-hidden="true">
+                  /
+                </span>
+                <span className="font-semibold tabular-nums text-app-muted">
+                  ⚡ {credits === 1 ? '1 crédito disponível' : `${credits} créditos disponíveis`}
+                </span>
+              </>
             )}
           </div>
 
           <Link
             to="/buscar"
-            className="inline-flex w-fit shrink-0 items-center gap-2 rounded-lg bg-app-text px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90"
+            className="inline-flex w-fit shrink-0 items-center gap-2 rounded-lg bg-app-accent px-4 py-2 text-sm font-semibold text-white transition-[background-color] duration-150 ease-out hover:bg-app-accent-hover"
           >
             <span>Abrir painel</span>
             <ArrowRightIcon />
@@ -253,219 +208,328 @@ export function LandingPage() {
         </section>
       )}
 
-      {/* Hero */}
-      <section className="rounded-2xl border border-app-border bg-app-surface p-6 shadow-xs sm:p-10 lg:p-12">
-        <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
-          <div className="space-y-6 lg:col-span-7">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center rounded-full border border-app-border bg-app-bg px-3 py-1 text-xs font-semibold text-app-muted">
-                Para freelancers e agências de sites no Brasil
+      {/* Hero aberto direto no canvas #F8FAFC + Prévia realista do produto */}
+      <section className="pt-4 sm:pt-8">
+        <div className="mx-auto max-w-4xl text-center">
+          <h1 className="text-4xl font-bold tracking-[-0.035em] text-app-text sm:text-5xl lg:text-[3.5rem] lg:leading-[1.06]">
+            Encontre negócios locais sem site próprio, inclusive quem usa só Instagram ou Linktree.
+          </h1>
+
+          <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-app-muted sm:text-lg">
+            Busque por nicho e cidade, priorize cada empresa pelo Score de Oportunidade e gerencie
+            suas vendas no CRM com abordagem 100% manual.
+          </p>
+
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <Link
+              to={isAuthenticated ? '/buscar' : '/login'}
+              className="inline-flex items-center gap-2 rounded-lg bg-app-accent px-6 py-3 text-sm font-semibold text-white transition-[background-color,transform] duration-150 ease-out hover:bg-app-accent-hover active:scale-[0.99]"
+            >
+              <span>{isAuthenticated ? 'Abrir painel' : 'Começar grátis (5 créditos)'}</span>
+              <ArrowRightIcon />
+            </Link>
+
+            <a
+              href="#como-funciona"
+              className="inline-flex items-center justify-center rounded-lg border border-app-border bg-app-surface px-6 py-3 text-sm font-semibold text-app-text transition-[background-color,border-color] duration-150 ease-out hover:border-slate-300 hover:bg-white"
+            >
+              Ver como funciona
+            </a>
+          </div>
+        </div>
+
+        {/* Prévia visual realista da interface de busca do SemSite */}
+        <div
+          className="mx-auto mt-12 max-w-5xl overflow-hidden rounded-2xl border border-app-border bg-app-surface shadow-[0_24px_48px_-24px_rgba(15,23,42,0.12)] sm:mt-14"
+          aria-label="Prévia da interface de busca de leads do SemSite"
+        >
+          {/* Barra superior simulada da busca */}
+          <div className="flex flex-col justify-between gap-3 border-b border-app-border bg-app-bg px-4 py-3.5 sm:flex-row sm:items-center sm:px-6">
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <span className="hidden items-center gap-1.5 pr-2 sm:inline-flex" aria-hidden="true">
+                <span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
+                <span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
+                <span className="h-2.5 w-2.5 rounded-full bg-slate-300" />
               </span>
-              <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
-                Abordagem 100% manual · Zero spam
+              <span className="font-semibold text-app-text">Clínica odontológica</span>
+              <span className="text-slate-400" aria-hidden="true">
+                ·
               </span>
+              <span className="text-app-muted">Campinas, SP</span>
+              <span className="text-slate-400" aria-hidden="true">
+                ·
+              </span>
+              <span className="text-app-muted">Apenas negócios sem site</span>
             </div>
 
-            <h1 className="text-3xl font-bold tracking-tight text-app-text sm:text-4xl lg:text-[2.6rem] lg:leading-[1.15]">
-              Encontre negócios locais sem site próprio — inclusive quem usa apenas Instagram ou
-              Linktree.
-            </h1>
+            <div className="text-sm font-medium tabular-nums text-app-muted">
+              5 novos leads salvos no CRM
+            </div>
+          </div>
 
-            <p className="max-w-2xl text-base leading-relaxed text-app-muted sm:text-lg">
-              Combine busca local por nicho e cidade, Score de Oportunidade de 0 a 100 e um CRM
-              simplificado para priorizar os melhores leads e fechar projetos de sites com contato
-              100% manual.
-            </p>
+          {/* Lead em destaque com Score 100/100 e selo Sem site próprio */}
+          <div className="p-5 sm:p-7">
+            <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
+              <div className="min-w-0 space-y-2.5">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">
+                    Sem site próprio
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-medium text-app-accent">
+                    <span>instagram.com/clinicasorriso</span>
+                    <ExternalLinkIcon />
+                  </span>
+                </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Link
-                to={isAuthenticated ? '/buscar' : '/login'}
-                className="inline-flex items-center gap-2 rounded-lg bg-app-accent px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-app-accent-hover"
-              >
-                <span>{isAuthenticated ? 'Abrir painel' : 'Começar grátis (5 créditos)'}</span>
-                <ArrowRightIcon />
-              </Link>
+                <div>
+                  <p className="text-lg font-bold tracking-tight text-app-text">
+                    Clínica Sorriso Centro
+                  </p>
+                  <p className="mt-0.5 text-sm text-app-muted">
+                    Clínica odontológica · Cambuí, Campinas - SP
+                  </p>
+                </div>
 
-              <a
-                href="#como-funciona"
-                className="inline-flex items-center justify-center rounded-lg border border-app-border bg-app-surface px-5 py-3 text-sm font-semibold text-app-text transition-colors hover:bg-app-bg"
-              >
-                Ver como funciona
-              </a>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-app-muted">
+                  <span className="inline-flex items-center gap-1 font-medium tabular-nums text-app-text">
+                    <StarIcon />
+                    <span>4,9</span>
+                    <span className="font-normal text-app-muted">(168 avaliações)</span>
+                  </span>
+                  <span className="tabular-nums">(19) 99812-4410</span>
+                  <span>Av. Júlio de Mesquita, 840</span>
+                </div>
+              </div>
+
+              {/* Bloco de Score 100/100 */}
+              <div className="flex shrink-0 items-center gap-4 border-t border-app-border pt-4 sm:flex-col sm:items-end sm:gap-1.5 sm:border-t-0 sm:pt-0">
+                <div className="text-left sm:text-right">
+                  <p className="text-xs font-medium text-app-muted">Score de Oportunidade</p>
+                  <p className="text-2xl font-bold tracking-tight tabular-nums text-emerald-700">
+                    100/100
+                  </p>
+                </div>
+                <div
+                  className="h-2 w-28 overflow-hidden rounded-full bg-slate-100"
+                  aria-hidden="true"
+                >
+                  <div className="h-full w-full rounded-full bg-emerald-600" />
+                </div>
+              </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-app-border pt-4 text-xs text-app-muted">
-              <span className="inline-flex items-center gap-1.5">
-                <CheckIcon />
-                <span>5 créditos grátis no cadastro</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckIcon />
-                <span>Deduplicação automática no CRM</span>
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckIcon />
-                <span>Zero disparos automáticos de WhatsApp</span>
+            {/* Motivos do Score */}
+            <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-app-border pt-4 text-xs font-medium tabular-nums text-app-muted">
+              {PREVIEW_SCORE_FACTORS.map((factor) => (
+                <span key={factor} className="inline-flex items-center gap-1.5">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" aria-hidden="true" />
+                  <span>{factor}</span>
+                </span>
+              ))}
+            </div>
+
+            {/* Ações reais do produto */}
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-app-border pt-4">
+              <div className="flex flex-wrap items-center gap-2.5 text-xs font-semibold">
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-app-border bg-app-bg px-3 py-1.5 text-app-text">
+                  <span>Abrir no Maps</span>
+                  <ExternalLinkIcon />
+                </span>
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-emerald-800">
+                  <span>WhatsApp (manual)</span>
+                  <ExternalLinkIcon />
+                </span>
+              </div>
+
+              <span className="text-xs font-medium text-app-muted">
+                Salvo no CRM · Etapa: <strong className="font-semibold text-app-text">Novo</strong>
               </span>
             </div>
           </div>
 
-          {/* Visual Example Card */}
-          <div className="lg:col-span-5">
-            <div className="rounded-xl border border-app-border bg-app-bg p-5">
-              <div className="flex items-center justify-between gap-2 border-b border-app-border pb-3">
-                <span className="text-xs font-semibold uppercase tracking-wide text-app-muted">
-                  Exemplo de oportunidade
-                </span>
-                <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
-                  Score 92/100
-                </span>
-              </div>
-
-              <div className="mt-4 space-y-4">
-                <div className="rounded-lg border border-app-border bg-app-surface p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="text-sm font-bold text-app-text">Clínica Sorriso Centro</p>
-                      <p className="mt-0.5 text-xs text-app-muted">
-                        Clínica odontológica · Campinas, SP
-                      </p>
-                    </div>
-                    <span className="shrink-0 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900">
-                      Sem site próprio
-                    </span>
-                  </div>
-
-                  <p className="mt-2.5 inline-flex items-center rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-900">
-                    Link detectado: apenas Instagram (sem domínio próprio)
-                  </p>
-
-                  <ul className="mt-3 space-y-1.5 text-xs text-app-muted">
-                    <li className="flex items-start gap-2">
-                      <CheckIcon />
-                      <span>Boa reputação local: 4,8 ★ (142 avaliações)</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <CheckIcon />
-                      <span>Telefone comercial disponível para contato</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <CheckIcon />
-                      <span>Salvo automaticamente na coluna Novo do CRM</span>
-                    </li>
-                  </ul>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-app-border bg-app-surface px-4 py-3 text-xs">
-                  <span className="font-medium text-app-muted">Próxima ação no CRM</span>
-                  <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-800">
-                    Contato manual no WhatsApp
-                  </span>
-                </div>
-              </div>
+          {/* Segundo lead parcialmente recolhido para reforçar lista real */}
+          <div className="flex flex-col justify-between gap-3 border-t border-app-border bg-app-bg/60 px-5 py-4 opacity-80 sm:flex-row sm:items-center sm:px-7">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+              <span className="font-semibold text-app-text">Odonto Vida Cambuí</span>
+              <span className="inline-flex items-center rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800">
+                Sem site próprio
+              </span>
+              <span className="text-xs text-app-muted">linktr.ee/odontovida · 4,7 ★ (64)</span>
             </div>
+            <span className="text-sm font-bold tabular-nums text-emerald-700">Score 85/100</span>
           </div>
         </div>
       </section>
 
-      {/* Como funciona (3 passos numerados) */}
-      <section id="como-funciona" className="scroll-mt-20 space-y-8">
-        <div className="max-w-2xl space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-app-accent">
-            Como funciona
-          </p>
-          <h2 className="text-2xl font-bold tracking-tight text-app-text sm:text-3xl">
-            Do filtro local ao cliente fechado em 3 passos diretos
+      {/* Como funciona — Fluxo horizontal aberto sem caixas repetidas */}
+      <section id="como-funciona" className="scroll-mt-20 space-y-10">
+        <div className="max-w-2xl space-y-2.5">
+          <h2 className="text-2xl font-bold tracking-[-0.025em] text-app-text sm:text-3xl">
+            Do filtro local ao cliente fechado em 3 passos
           </h2>
-          <p className="text-sm leading-relaxed text-app-muted sm:text-base">
-            Um fluxo pensado para quem vende sites para negócios locais e quer prospecção organizada
-            sem planilhas soltas e sem automação invasiva.
+          <p className="text-base leading-relaxed text-app-muted">
+            Um fluxo direto para quem vende sites para negócios locais, sem planilhas soltas e sem
+            automação invasiva.
           </p>
         </div>
 
-        <ol className="grid gap-5 md:grid-cols-3">
-          {HOW_IT_WORKS_STEPS.map((step) => (
+        <ol className="grid gap-8 border-t border-app-border pt-8 md:grid-cols-3 md:gap-0 md:divide-x md:divide-app-border">
+          {HOW_IT_WORKS_STEPS.map((step, index) => (
             <li
               key={step.number}
-              className="flex flex-col rounded-xl border border-app-border bg-app-surface p-6 shadow-xs"
+              className={`space-y-3 ${
+                index === 0 ? 'md:pr-8' : index === 1 ? 'md:px-8' : 'md:pl-8'
+              }`}
             >
-              <span className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-app-border bg-app-bg text-sm font-bold text-app-text">
-                {step.number}
+              <span className="block text-sm font-bold tabular-nums text-app-accent">
+                Passo {step.number}
               </span>
-              <h3 className="mt-4 text-base font-bold text-app-text">{step.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-app-muted">{step.description}</p>
+              <h3 className="text-base font-bold text-app-text">{step.title}</h3>
+              <p className="text-base leading-relaxed text-app-muted">{step.description}</p>
             </li>
           ))}
         </ol>
       </section>
 
-      {/* Diferenciais (4 cartões limpos) */}
-      <section className="space-y-8" aria-labelledby="diferenciais-heading">
-        <div className="max-w-2xl space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-app-accent">
-            Diferenciais
-          </p>
+      {/* Diferenciais — Matriz estrutural única em #FFFFFF com divisores 1px e micro-visuais */}
+      <section className="space-y-10" aria-labelledby="diferenciais-heading">
+        <div className="max-w-2xl space-y-2.5">
           <h2
             id="diferenciais-heading"
-            className="text-2xl font-bold tracking-tight text-app-text sm:text-3xl"
+            className="text-2xl font-bold tracking-[-0.025em] text-app-text sm:text-3xl"
           >
-            Prospecção qualificada com foco em conversão e ética
+            Feito para quem vende sites de verdade
           </h2>
-          <p className="text-sm leading-relaxed text-app-muted sm:text-base">
-            Recursos essenciais para encontrar bons compradores, gerenciar seu pipeline comercial e
-            manter cada abordagem 100% manual.
+          <p className="text-base leading-relaxed text-app-muted">
+            Cada detalhe ajuda você a separar empresas prontas para comprar de contatos frios.
           </p>
         </div>
 
-        <div className="grid gap-5 sm:grid-cols-2">
-          {DIFFERENTIALS.map((item) => (
-            <article
-              key={item.id}
-              className="rounded-xl border border-app-border bg-app-surface p-6 shadow-xs"
-            >
-              <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-app-border bg-app-bg">
-                <DifferentialIcon id={item.id} />
+        <div className="overflow-hidden rounded-2xl border border-app-border bg-app-surface">
+          <div className="grid grid-cols-1 divide-y divide-app-border md:grid-cols-2 md:divide-y-0">
+            {/* Quadrante 1: Detecção de redes sociais e Linktree */}
+            <article className="flex flex-col justify-between gap-6 border-app-border p-6 sm:p-8 md:border-r md:border-b">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-app-muted">
+                <span className="rounded-md bg-app-bg px-2.5 py-1 text-app-text">
+                  instagram.com/empresa
+                </span>
+                <span aria-hidden="true">→</span>
+                <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-800">
+                  Sem site próprio (+40 pts)
+                </span>
               </div>
-              <h3 className="mt-4 text-base font-bold text-app-text">{item.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-app-muted">{item.description}</p>
+              <div className="space-y-2">
+                <h3 className="text-base font-bold text-app-text">
+                  Detecta Instagram, Linktree e cardápios terceiros
+                </h3>
+                <p className="text-base leading-relaxed text-app-muted">
+                  Empresas que dependem só de redes sociais ou agregadores entram no filtro de sem
+                  site próprio, revelando oportunidades que outras buscas ignoram.
+                </p>
+              </div>
             </article>
-          ))}
+
+            {/* Quadrante 2: Score de Oportunidade */}
+            <article className="flex flex-col justify-between gap-6 border-app-border p-6 sm:p-8 md:border-b">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs font-semibold tabular-nums">
+                  <span className="text-app-muted">Prioridade automática</span>
+                  <span className="text-emerald-700">100/100</span>
+                </div>
+                <div className="grid grid-cols-10 gap-1" aria-hidden="true">
+                  <span className="col-span-4 h-2 rounded-full bg-emerald-600" />
+                  <span className="col-span-2 h-2 rounded-full bg-emerald-500" />
+                  <span className="col-span-2 h-2 rounded-full bg-app-accent" />
+                  <span className="col-span-2 h-2 rounded-full bg-blue-300" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <h3 className="text-base font-bold text-app-text">
+                  Score de Oportunidade de 0 a 100
+                </h3>
+                <p className="text-base leading-relaxed text-app-muted">
+                  Pontua presença digital, telefone, nota média e volume de avaliações para você
+                  abordar primeiro quem tem mais chance de fechar.
+                </p>
+              </div>
+            </article>
+
+            {/* Quadrante 3: CRM Kanban + CSV */}
+            <article className="flex flex-col justify-between gap-6 border-app-border p-6 sm:p-8 md:border-r">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold tabular-nums">
+                <span className="rounded-md bg-app-bg px-2.5 py-1 text-app-text">Novo · 4</span>
+                <span className="text-slate-400" aria-hidden="true">
+                  →
+                </span>
+                <span className="rounded-md bg-blue-50 px-2.5 py-1 text-blue-800">
+                  Contatado · 3
+                </span>
+                <span className="text-slate-400" aria-hidden="true">
+                  →
+                </span>
+                <span className="rounded-md bg-emerald-50 px-2.5 py-1 text-emerald-800">
+                  Fechado · 2
+                </span>
+                <span className="ml-auto text-app-muted">Exportar CSV</span>
+              </div>
+              <div className="space-y-2">
+                <h3 className="text-base font-bold text-app-text">CRM Kanban com exportação CSV</h3>
+                <p className="text-base leading-relaxed text-app-muted">
+                  Mova leads entre etapas, defina datas de follow-up, acompanhe o valor estimado do
+                  funil e exporte sua lista em CSV quando quiser.
+                </p>
+              </div>
+            </article>
+
+            {/* Quadrante 4: Política anti-spam 100% manual */}
+            <article className="flex flex-col justify-between gap-6 p-6 sm:p-8">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-emerald-800">
+                <span className="inline-flex h-2 w-2 rounded-full bg-emerald-600" aria-hidden="true" />
+                <span>Contato 100% manual · Zero disparos automáticos ou robôs</span>
+              </div>
+              <div className="space-y-2">
+                <h3 className="text-base font-bold text-app-text">
+                  Política anti-spam para proteger seu número
+                </h3>
+                <p className="text-base leading-relaxed text-app-muted">
+                  Nenhuma automação invasiva ou API não oficial de WhatsApp. Você revisa o perfil do
+                  negócio e inicia cada conversa manualmente.
+                </p>
+              </div>
+            </article>
+          </div>
         </div>
       </section>
 
-      {/* Planos (Grátis vs. Pro R$ 49,90/mês) */}
-      <section id="planos" className="scroll-mt-20 space-y-8">
-        <div className="max-w-2xl space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-app-accent">Planos</p>
-          <h2 className="text-2xl font-bold tracking-tight text-app-text sm:text-3xl">
-            Comece grátis e faça upgrade quando precisar de volume
+      {/* Planos — Grátis vs. Pro com foco claro no custo-benefício */}
+      <section id="planos" className="scroll-mt-20 space-y-10">
+        <div className="max-w-2xl space-y-2.5">
+          <h2 className="text-2xl font-bold tracking-[-0.025em] text-app-text sm:text-3xl">
+            Comece grátis e escale quando precisar de volume
           </h2>
-          <p className="text-sm leading-relaxed text-app-muted sm:text-base">
-            Teste a prospecção com 5 créditos gratuitos e escale para 500 créditos mensais no Plano
-            Pro por R$ 49,90/mês.
+          <p className="text-base leading-relaxed text-app-muted">
+            Valide o fluxo com 5 créditos gratuitos e mude para 500 créditos mensais quando quiser
+            prospectar toda semana.
           </p>
         </div>
 
         <div className="grid gap-6 md:grid-cols-2">
           {/* Plano Grátis */}
-          <article className="flex flex-col justify-between rounded-xl border border-app-border bg-app-surface p-6 shadow-xs sm:p-7">
+          <article className="flex flex-col justify-between rounded-2xl border border-app-border bg-app-surface p-6 sm:p-8">
             <div>
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-baseline justify-between gap-2">
                 <h3 className="text-lg font-bold text-app-text">Grátis</h3>
-                <span className="rounded-full border border-app-border bg-app-bg px-2.5 py-0.5 text-xs font-semibold text-app-muted">
-                  5 créditos de teste
-                </span>
+                <span className="text-sm font-medium text-app-muted">Sem cartão</span>
               </div>
 
-              <p className="mt-3 text-3xl font-bold tracking-tight text-app-text">
+              <p className="mt-4 text-4xl font-bold tracking-tight tabular-nums text-app-text">
                 R$ 0
-                <span className="ml-1.5 text-sm font-normal text-app-muted">para testar</span>
               </p>
               <p className="mt-1.5 text-sm text-app-muted">
-                Ideal para validar sua prospecção local e testar o CRM simplificado sem cartão.
+                5 créditos de teste para conhecer a busca e o CRM.
               </p>
 
-              <ul className="mt-6 space-y-2.5 text-sm text-app-text">
+              <ul className="mt-7 space-y-3 border-t border-app-border pt-6 text-base text-app-text">
                 {FREE_PLAN_ITEMS.map((feature) => (
                   <li key={feature} className="flex items-start gap-2.5">
                     <CheckIcon />
@@ -475,10 +539,10 @@ export function LandingPage() {
               </ul>
             </div>
 
-            <div className="mt-7 border-t border-app-border pt-5">
+            <div className="mt-8">
               <Link
                 to={isAuthenticated ? '/plano' : '/login'}
-                className="inline-flex w-full items-center justify-center rounded-lg border border-app-border bg-app-surface px-4 py-2.5 text-sm font-semibold text-app-text transition-colors hover:bg-app-bg"
+                className="inline-flex w-full items-center justify-center rounded-lg border border-app-border bg-app-surface px-4 py-3 text-sm font-semibold text-app-text transition-[background-color,border-color] duration-150 ease-out hover:border-slate-300 hover:bg-app-bg"
               >
                 {isAuthenticated ? 'Ver meu plano' : 'Criar conta grátis'}
               </Link>
@@ -486,93 +550,93 @@ export function LandingPage() {
           </article>
 
           {/* Plano Pro */}
-          <article className="flex flex-col justify-between rounded-xl border-2 border-app-accent bg-app-surface p-6 shadow-xs sm:p-7">
-            <div>
-              <div className="flex items-center justify-between gap-2">
+          <article className="flex flex-col justify-between overflow-hidden rounded-2xl border-2 border-app-accent bg-app-surface shadow-[0_20px_40px_-24px_rgba(37,99,235,0.22)]">
+            <div className="border-b border-blue-100 bg-[#EFF6FF]/75 px-6 py-6 sm:px-8 sm:py-7">
+              <div className="flex items-baseline justify-between gap-2">
                 <h3 className="text-lg font-bold text-app-text">Pro</h3>
-                <span className="rounded-full bg-app-accent px-2.5 py-0.5 text-xs font-semibold text-white">
-                  500 créditos/mês
-                </span>
+                <span className="text-sm font-semibold text-app-accent">Mais escolhido</span>
               </div>
 
-              <p className="mt-3 text-3xl font-bold tracking-tight text-app-text">
+              <p className="mt-4 text-4xl font-bold tracking-tight tabular-nums text-app-text">
                 R$ 49,90
-                <span className="text-sm font-normal text-app-muted">/mês</span>
+                <span className="text-base font-normal text-app-muted">/mês</span>
               </p>
-              <p className="mt-1.5 text-sm text-app-muted">
-                Para freelancers e agências que prospectam negócios locais toda semana.
+              <p className="mt-1.5 text-sm font-medium tabular-nums text-app-muted">
+                500 créditos/mês · menos de R$ 0,10 por lead novo
               </p>
+            </div>
 
-              <ul className="mt-6 space-y-2.5 text-sm text-app-text">
+            <div className="flex flex-1 flex-col justify-between p-6 sm:p-8">
+              <ul className="space-y-3 text-base text-app-text">
                 {PRO_PLAN_ITEMS.map((feature) => (
                   <li key={feature} className="flex items-start gap-2.5">
-                    <CheckIcon />
+                    <CheckIcon accent />
                     <span>{feature}</span>
                   </li>
                 ))}
               </ul>
-            </div>
 
-            <div className="mt-7 border-t border-app-border pt-5">
-              <Link
-                to={isAuthenticated ? '/plano' : '/login'}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-app-accent px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-app-accent-hover"
-              >
-                <span>{isAuthenticated ? 'Ir para Meu Plano' : 'Criar conta grátis'}</span>
-                <ArrowRightIcon />
-              </Link>
+              <div className="mt-8">
+                <Link
+                  to={isAuthenticated ? '/plano' : '/login'}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-app-accent px-4 py-3 text-sm font-semibold text-white transition-[background-color] duration-150 ease-out hover:bg-app-accent-hover"
+                >
+                  <span>{isAuthenticated ? 'Ir para Meu Plano' : 'Criar conta grátis'}</span>
+                  <ArrowRightIcon />
+                </Link>
+              </div>
             </div>
           </article>
         </div>
       </section>
 
-      {/* FAQ curto (exatamente 4 perguntas) */}
-      <section id="faq" className="scroll-mt-20 space-y-8">
-        <div className="max-w-2xl space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-app-accent">
-            Perguntas frequentes
-          </p>
-          <h2 className="text-2xl font-bold tracking-tight text-app-text sm:text-3xl">
-            Dúvidas rápidas sobre o SemSite
-          </h2>
-          <p className="text-sm leading-relaxed text-app-muted sm:text-base">
-            Transparência total sobre créditos, política anti-spam e assinatura.
-          </p>
-        </div>
-
-        <dl className="grid gap-5 md:grid-cols-2">
-          {FAQ_ITEMS.map((item) => (
-            <div
-              key={item.question}
-              className="rounded-xl border border-app-border bg-app-surface p-6 shadow-xs"
-            >
-              <dt className="text-base font-bold text-app-text">{item.question}</dt>
-              <dd className="mt-2 text-sm leading-relaxed text-app-muted">{item.answer}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
-
-      {/* CTA Final */}
-      <section className="rounded-2xl border border-app-border bg-app-surface p-6 shadow-xs sm:p-8">
-        <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
-          <div className="max-w-xl space-y-1.5">
-            <h2 className="text-xl font-bold tracking-tight text-app-text sm:text-2xl">
-              Pronto para encontrar empresas locais que precisam de um site?
+      {/* FAQ editorial em 2 colunas com acordeão nativo e divisores 1px */}
+      <section id="faq" className="scroll-mt-20">
+        <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
+          <div className="space-y-2.5 lg:col-span-4">
+            <h2 className="text-2xl font-bold tracking-[-0.025em] text-app-text sm:text-3xl">
+              Dúvidas frequentes
             </h2>
-            <p className="text-sm leading-relaxed text-app-muted">
-              Entre com sua conta Google, receba 5 créditos grátis e faça sua prospecção com CRM
-              integrado e abordagem 100% manual.
+            <p className="text-base leading-relaxed text-app-muted">
+              Respostas diretas sobre créditos, abordagem manual e cancelamento.
             </p>
           </div>
 
-          <Link
-            to={isAuthenticated ? '/buscar' : '/login'}
-            className="inline-flex w-fit shrink-0 items-center gap-2 rounded-lg bg-app-text px-5 py-3 text-sm font-semibold text-white transition-opacity hover:opacity-90"
-          >
-            <span>{isAuthenticated ? 'Abrir painel' : 'Começar grátis (5 créditos)'}</span>
-            <ArrowRightIcon />
-          </Link>
+          <div className="divide-y divide-app-border border-y border-app-border lg:col-span-8">
+            {FAQ_ITEMS.map((item, index) => (
+              <details key={item.question} open={index === 0} className="group py-5">
+                <summary className="flex cursor-pointer items-center justify-between gap-4 text-base font-semibold text-app-text transition-colors duration-150 ease-out hover:text-app-accent">
+                  <span>{item.question}</span>
+                  <ChevronDownIcon />
+                </summary>
+                <p className="mt-3 max-w-[65ch] text-base leading-relaxed text-app-muted">
+                  {item.answer}
+                </p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA Final coeso em Light Mode */}
+      <section className="rounded-2xl border border-blue-200/80 bg-[#EFF6FF]/65 px-6 py-10 text-center sm:px-12 sm:py-14">
+        <div className="mx-auto max-w-2xl space-y-4">
+          <h2 className="text-2xl font-bold tracking-[-0.025em] text-app-text sm:text-3xl">
+            Pronto para encontrar empresas locais que precisam de um site?
+          </h2>
+          <p className="text-base leading-relaxed text-app-muted">
+            Entre com sua conta Google, receba 5 créditos grátis e prospecte com CRM integrado e
+            abordagem 100% manual.
+          </p>
+          <div className="pt-2">
+            <Link
+              to={isAuthenticated ? '/buscar' : '/login'}
+              className="inline-flex items-center gap-2 rounded-lg bg-app-accent px-6 py-3 text-sm font-semibold text-white transition-[background-color] duration-150 ease-out hover:bg-app-accent-hover"
+            >
+              <span>{isAuthenticated ? 'Abrir painel' : 'Começar grátis (5 créditos)'}</span>
+              <ArrowRightIcon />
+            </Link>
+          </div>
         </div>
       </section>
     </div>
