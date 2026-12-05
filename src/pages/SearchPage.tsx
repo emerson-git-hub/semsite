@@ -30,6 +30,9 @@ export interface SearchApiResponse {
   newBalance: number;
   fromCache: boolean;
   skippedAlreadyOwned: number;
+  rawCount: number;
+  hasMore: boolean;
+  page: number;
 }
 
 interface SearchApiError {
@@ -50,7 +53,13 @@ interface SearchErrorState {
   isUnauthorized?: boolean;
 }
 
-const MAX_SEARCH_PAGE = 10;
+interface EmptyPageFeedbackParams {
+  page: number;
+  rawCount: number;
+  skippedOwned: number;
+  onlyWithoutWebsite: boolean;
+  canAdvancePage: boolean;
+}
 
 const NICHE_SUGGESTIONS = [
   'Clínica odontológica',
@@ -153,6 +162,73 @@ function formatReviewsCount(reviewsCount: number): string {
   return reviewsCount === 1 ? `${formatted} avaliação` : `${formatted} avaliações`;
 }
 
+function formatEstablishmentsCount(count: number): string {
+  return count === 1 ? '1 estabelecimento' : `${count} estabelecimentos`;
+}
+
+function buildEmptyPageFeedback({
+  page,
+  rawCount,
+  skippedOwned,
+  onlyWithoutWebsite,
+  canAdvancePage,
+}: EmptyPageFeedbackParams): string {
+  if (rawCount <= 0) {
+    return `Nenhum estabelecimento foi encontrado na Página ${page}. Tente variar o termo do nicho ou testar outra cidade ou bairro.`;
+  }
+
+  const normalizedSkipped = Math.min(Math.max(skippedOwned, 0), rawCount);
+  const remainingCount = rawCount - normalizedSkipped;
+
+  let analysis: string;
+  if (normalizedSkipped >= rawCount) {
+    analysis =
+      rawCount === 1
+        ? `Analisamos 1 estabelecimento na Página ${page}, mas ele já estava salvo no seu CRM.`
+        : `Analisamos ${rawCount} estabelecimentos na Página ${page}, mas todos já estavam salvos no seu CRM.`;
+  } else if (normalizedSkipped > 0) {
+    const skippedPart =
+      normalizedSkipped === 1
+        ? '1 já estava salvo no seu CRM'
+        : `${normalizedSkipped} já estavam salvos no seu CRM`;
+
+    if (onlyWithoutWebsite) {
+      const othersPart =
+        remainingCount === 1
+          ? 'o restante já possui site próprio'
+          : 'os demais já possuem site próprio';
+      analysis = `Analisamos ${formatEstablishmentsCount(rawCount)} na Página ${page}: ${skippedPart} e ${othersPart}.`;
+    } else {
+      analysis = `Analisamos ${formatEstablishmentsCount(rawCount)} na Página ${page}, sendo que ${skippedPart}.`;
+    }
+  } else if (onlyWithoutWebsite) {
+    analysis =
+      rawCount === 1
+        ? `Analisamos 1 estabelecimento na Página ${page}, mas ele já possui site próprio.`
+        : `Analisamos ${rawCount} estabelecimentos na Página ${page}, mas todos já possuem site próprio.`;
+  } else {
+    analysis = `Analisamos ${formatEstablishmentsCount(rawCount)} na Página ${page}, mas nenhum negócio novo foi encontrado.`;
+  }
+
+  const suggestion = canAdvancePage
+    ? 'Tente avançar para a próxima página, testar outro termo do nicho ou especificar um bairro ou cidade menor.'
+    : 'Tente testar outro termo do nicho ou especificar um bairro ou cidade menor.';
+
+  return `${analysis} ${suggestion}`;
+}
+
+function buildLoadMoreEmptyNotice(params: EmptyPageFeedbackParams): string {
+  if (params.rawCount <= 0) {
+    return `Nenhum estabelecimento foi encontrado na Página ${params.page} — nenhum crédito foi consumido. Tente variar o termo do nicho ou testar outra cidade ou bairro.`;
+  }
+
+  const prefix = params.onlyWithoutWebsite
+    ? `Nenhum negócio novo sem site encontrado na Página ${params.page} — nenhum crédito foi consumido.`
+    : `Nenhum negócio novo encontrado na Página ${params.page} — nenhum crédito foi consumido.`;
+
+  return `${prefix} ${buildEmptyPageFeedback(params)}`;
+}
+
 function getScoreBadgeClasses(score: number): string {
   if (score >= 75) {
     return 'border-emerald-200 bg-emerald-50 text-emerald-800';
@@ -236,6 +312,9 @@ export function SearchPage() {
   const [isSearching, setIsSearching] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+  const [lastPageRawCount, setLastPageRawCount] = useState(0);
+  const [lastPageSkippedOwned, setLastPageSkippedOwned] = useState(0);
   const [loadMoreNotice, setLoadMoreNotice] = useState<string | null>(null);
   const [errorState, setErrorState] = useState<SearchErrorState | null>(null);
   const [searchResult, setSearchResult] = useState<SearchApiResponse | null>(null);
@@ -245,13 +324,8 @@ export function SearchPage() {
   const hasNoCredits = credits === 0;
   const isSubmitDisabled = isBusy || hasNoCredits;
   const effectiveCredits = credits ?? searchResult?.newBalance ?? 0;
-  const hasPaginatableResults = Boolean(
-    searchResult &&
-      lastSearch &&
-      (searchResult.leads.length > 0 || searchResult.skippedAlreadyOwned > 0),
-  );
   const canLoadMore =
-    !isSearching && hasPaginatableResults && effectiveCredits > 0 && currentPage < MAX_SEARCH_PAGE;
+    !isSearching && searchResult !== null && lastSearch !== null && hasMore && effectiveCredits > 0;
 
   const executeSearch = async (
     params: ExecutedSearchMeta,
@@ -263,6 +337,9 @@ export function SearchPage() {
 
     if (mode === 'replace') {
       setIsSearching(true);
+      setHasMore(false);
+      setLastPageRawCount(0);
+      setLastPageSkippedOwned(0);
     } else {
       setIsLoadingMore(true);
     }
@@ -343,15 +420,34 @@ export function SearchPage() {
       }
 
       const result = payload as SearchApiResponse;
+      const rawCount = result.rawCount ?? 0;
+      const skippedOwned = result.skippedAlreadyOwned ?? 0;
+      const nextHasMore = Boolean(result.hasMore);
+      const resolvedPage =
+        typeof result.page === 'number' && result.page > 0 ? result.page : targetPage;
+
+      setHasMore(nextHasMore);
+      setLastPageRawCount(rawCount);
+      setLastPageSkippedOwned(skippedOwned);
 
       if (mode === 'replace') {
-        setSearchResult(result);
+        setSearchResult({
+          ...result,
+          rawCount,
+          hasMore: nextHasMore,
+          page: resolvedPage,
+        });
         setLastSearch(params);
-        setCurrentPage(targetPage);
+        setCurrentPage(resolvedPage);
       } else {
         setSearchResult((prev) => {
           if (!prev) {
-            return result;
+            return {
+              ...result,
+              rawCount,
+              hasMore: nextHasMore,
+              page: resolvedPage,
+            };
           }
 
           const existingKeys = new Set(
@@ -367,16 +463,24 @@ export function SearchPage() {
             creditsSpent: prev.creditsSpent + result.creditsSpent,
             newBalance: result.newBalance,
             fromCache: result.fromCache,
-            skippedAlreadyOwned: prev.skippedAlreadyOwned + result.skippedAlreadyOwned,
+            skippedAlreadyOwned: prev.skippedAlreadyOwned + skippedOwned,
+            rawCount,
+            hasMore: nextHasMore,
+            page: resolvedPage,
           };
         });
-        setCurrentPage(targetPage);
+        setCurrentPage(resolvedPage);
 
         if (result.leads.length === 0) {
+          const remainingCredits = credits ?? result.newBalance ?? 0;
           setLoadMoreNotice(
-            result.skippedAlreadyOwned > 0
-              ? `Todos os estabelecimentos encontrados na página ${targetPage} já estavam no seu CRM — nenhum crédito foi consumido.`
-              : `Nenhum negócio novo encontrado na página ${targetPage} — nenhum crédito foi consumido.`,
+            buildLoadMoreEmptyNotice({
+              page: resolvedPage,
+              rawCount,
+              skippedOwned,
+              onlyWithoutWebsite: params.onlyWithoutWebsite,
+              canAdvancePage: nextHasMore && remainingCredits > 0,
+            }),
           );
         }
       }
@@ -435,7 +539,7 @@ export function SearchPage() {
   };
 
   const handleLoadMore = async () => {
-    if (!lastSearch || isBusy || effectiveCredits <= 0 || currentPage >= MAX_SEARCH_PAGE) {
+    if (!lastSearch || isBusy || !hasMore || effectiveCredits <= 0) {
       return;
     }
 
@@ -639,11 +743,18 @@ export function SearchPage() {
 
       {!isSearching && searchResult && searchResult.leads.length === 0 && (
         <section className="space-y-3 rounded-xl border border-dashed border-app-border bg-app-surface p-8 text-center">
-          {searchResult.fromCache && (
-            <div>
-              <span className="inline-flex items-center rounded-full border border-app-border bg-app-bg px-2.5 py-0.5 text-xs font-medium text-app-muted">
-                Resultado em cache
-              </span>
+          {(searchResult.fromCache || currentPage > 1) && (
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {searchResult.fromCache && (
+                <span className="inline-flex items-center rounded-full border border-app-border bg-app-bg px-2.5 py-0.5 text-xs font-medium text-app-muted">
+                  Resultado em cache
+                </span>
+              )}
+              {currentPage > 1 && (
+                <span className="inline-flex items-center rounded-full border border-app-border bg-app-bg px-2.5 py-0.5 text-xs font-medium text-app-muted">
+                  Páginas 1–{currentPage} analisadas
+                </span>
+              )}
             </div>
           )}
 
@@ -654,18 +765,14 @@ export function SearchPage() {
           </p>
 
           <p className="mx-auto max-w-xl text-xs leading-relaxed text-app-muted">
-            {searchResult.skippedAlreadyOwned > 0
-              ? `${searchResult.skippedAlreadyOwned} ${
-                  searchResult.skippedAlreadyOwned === 1
-                    ? 'estabelecimento encontrado já estava salvo no seu CRM.'
-                    : 'estabelecimentos encontrados já estavam salvos no seu CRM.'
-                } Tente outro nicho ou outra cidade para descobrir novos contatos.`
-              : 'Tente variar o termo do nicho, buscar em uma cidade vizinha ou ajustar o filtro de negócios sem site.'}
+            {buildEmptyPageFeedback({
+              page: currentPage,
+              rawCount: lastPageRawCount,
+              skippedOwned: lastPageSkippedOwned,
+              onlyWithoutWebsite: lastSearch?.onlyWithoutWebsite !== false,
+              canAdvancePage: canLoadMore,
+            })}
           </p>
-
-          {loadMoreNotice && (
-            <p className="mx-auto max-w-xl text-xs font-medium text-app-muted">{loadMoreNotice}</p>
-          )}
 
           <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
             {searchResult.skippedAlreadyOwned > 0 && (

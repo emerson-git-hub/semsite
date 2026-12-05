@@ -60,6 +60,9 @@ interface SearchSuccessResponse {
   newBalance: number;
   fromCache: boolean;
   skippedAlreadyOwned: number;
+  rawCount: number;
+  hasMore: boolean;
+  page: number;
 }
 
 interface ErrorResponse {
@@ -70,6 +73,7 @@ interface ErrorResponse {
 const SERPER_PLACES_URL = 'https://google.serper.dev/places';
 const CACHE_TTL_MS = 21 * 24 * 60 * 60 * 1000;
 const MAX_LEADS_PER_SEARCH = 20;
+const MAX_PAGINATION_PAGE = 5;
 
 const EXTERNAL_NON_OWNED_DOMAINS = [
   // Redes sociais
@@ -676,6 +680,8 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
 
   // 5. Tratamento, deduplicação e cálculo do Score de Oportunidade
   const places = extractSerperPlaces(rawResults);
+  const rawCount = places.length;
+  const hasMore = rawCount > 0 && page < MAX_PAGINATION_PAGE;
   const seenPlaceIds = new Set<string>();
   const candidates: ProcessedLeadCandidate[] = [];
 
@@ -795,6 +801,9 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
         newBalance: userBalance,
         fromCache,
         skippedAlreadyOwned,
+        rawCount,
+        hasMore,
+        page,
       },
       200,
     );
@@ -914,6 +923,9 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
       newBalance,
       fromCache,
       skippedAlreadyOwned,
+      rawCount,
+      hasMore,
+      page,
     },
     200,
   );
