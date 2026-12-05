@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { TurnstileWidget } from '../components/TurnstileWidget';
 import { useAuth } from '../contexts/AuthContext';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
@@ -255,8 +255,20 @@ export function LoginPage() {
 
           <p className="text-center text-xs leading-relaxed text-app-muted">
             Ao continuar, você concorda com os{' '}
-            <span className="font-medium text-app-text">Termos de Uso</span> e a{' '}
-            <span className="font-medium text-app-text">Política de Privacidade</span> do SemSite.
+            <Link
+              to="/termos"
+              className="font-medium text-app-text underline decoration-app-border underline-offset-2 transition-colors hover:text-app-accent hover:decoration-app-accent focus-visible:rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
+            >
+              Termos de Uso
+            </Link>{' '}
+            e a{' '}
+            <Link
+              to="/privacidade"
+              className="font-medium text-app-text underline decoration-app-border underline-offset-2 transition-colors hover:text-app-accent hover:decoration-app-accent focus-visible:rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-app-accent"
+            >
+              Política de Privacidade
+            </Link>{' '}
+            do SemSite.
           </p>
         </div>
       </div>
